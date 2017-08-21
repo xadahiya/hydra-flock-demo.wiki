@@ -21,9 +21,75 @@ The drone deletes the command from it's `/api/CommandCollection` after successfu
 
 <a name="dronebehavior"></a>
 ## Drone Behavior
-All the drone configurations are defined in a drone object.
+Drones are driven by a 15 second time loop after which the drones update their position, generate new sensor datastreams depending upon anomalies detected (if any).
+
+### Main Loop design
+```python 
+"""Main 15 second time loop for drone mechanics."""
+    try:
+        print("Retrieving the drone details")
+        drone = get_drone()
+        drone_identifier = drone["DroneID"]
+        datastream = None
+
+        # Commands will be executed in any state
+        drone = handle_drone_commands(drone)
+
+        if is_not_off(drone):
+
+            ## Handle drone battery change
+            drone = handle_drone_battery(drone)
+
+            ## Handle drone general behaviour
+            anomaly = get_anomaly()
+            if anomaly is not None:
+                if anomaly["Status"] == "Confirming" and drone["State"]["Status"] == "Active":
+                    drone["State"]["Status"] = "Confirming"
+
+            if is_confirming(drone):
+                print("Drone handling anomaly")
+                drone = handle_anomaly(drone)
+
+            elif is_inactive(drone):
+                print("Drone battery low, needs to charge")
+                drone = handle_drone_low_battery(drone)
+
+            elif is_active(drone):
+                anomaly = gen_grid_anomaly(drone)
+                if anomaly is not None:
+                    print("New anomaly created")
+                    send_anomaly(anomaly, drone_identifier)
+                    datastream = gen_Datastream(gen_abnormal_sensor_data(
+                    ), drone["State"]["Position"], drone_identifier)
+                else:
+                    datastream = gen_Datastream(gen_normal_sensor_data(
+                    ), drone["State"]["Position"], drone_identifier)
+
+            # Handle positions change
+            drone = handle_drone_position(drone)
+
+        # update the drone both locally and on the controller
+        update_drone(drone)
+
+        update_drone_at_controller(drone, drone_identifier)
+
+        if datastream is not None:
+            # Send datastream to central controller
+            send_datastream(datastream)
+            # Update datastream locally
+            update_datastream(datastream)
+
+    except Exception as e:
+        print(e)
+
+    finally:
+        # call main() again in LOOP_TIME
+        threading.Timer(LOOP_TIME, main).start()
+```
+The full implementation of the main loop is available at `flock_drone.mechanics.simulate`.
 
 ### Sample Drone Object
+All the drone configurations are defined in a drone object.
 ```python
 DRONE = {
     "@type": "Drone",
