@@ -6,7 +6,7 @@ This page explains the design, architecture and the implementation of [Drone](ht
 
 <a name="generaldesign"></a>
 ### General Design
-Drone act as **Hydra Servers as well as Hydra Clients** (Hybrids): they have some exposed endpoints where other Hydra Client can send orders or ask for updates, but they also have Hydra Client capabilities themselves, to send information and signals to the Controller by calling the Controller’s Hydra API.
+Drones act as **Hydra Servers as well as Hydra Clients** (Hybrids): they have some exposed endpoints where other Hydra Client can send orders or ask for updates, but they also have Hydra Client capabilities themselves, to send information and signals to the Controller by calling the Controller’s Hydra API.
 
 ### Main Features
 - Drones can receive commands from the server at `/api/CommandCollection`.<br/>
